@@ -1,0 +1,18 @@
+.bin-tools { padding: 1rem; margin-block: 1rem; display: grid; justify-items: start; gap: .75rem; }
+.bin-tools-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.bin-tools p { margin: 0; }
+.bin-tools button, .bin-tools select { min-height: 44px; }
+.bin-label-preview, .bin-print-label { background: white; color: #111; border: 1px solid #b9b9b9; text-align: center; padding: 8px; max-width: 2.5in; }
+.bin-label-title { display: grid; margin-bottom: 3px; overflow-wrap: anywhere; }
+.bin-label-title span { font-size: .8em; }
+.bin-label-preview svg, .bin-print-label svg { display: block; margin: 0 auto; }
+.bin-report-form { display: grid; justify-items: start; gap: .75rem; max-width: 100%; }
+.bin-report-form label { display: grid; gap: .25rem; max-width: 100%; }
+.bin-report-form select { max-width: 100%; }
+.bin-report-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.bin-print-label { display: none; }
+@media print {
+ body:has(> .bin-print-label) > :not(.bin-print-label) { display: none !important; }
+ body:has(> .bin-print-label) { background: white !important; margin: 0; }
+ body > .bin-print-label { display: block; margin: 0; break-inside: avoid; }
+}

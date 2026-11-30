@@ -5,6 +5,11 @@ on:
     paths:
       - 'package*.json'
       - 'src/services/types.ts'
+      - 'src/location-tools.*'
+      - 'supabase/migrations/*_inventory_location_reports.sql'
+      - 'tests/location-*-security.test.mjs'
+      - 'tests/location-tools.spec.ts'
+      - 'playwright.location-tools.config.ts'
       - 'supabase/migrations/*_inventory_admin_lead_compatibility.sql'
       - 'tests/admin-lead-security.test.mjs'
       - 'tests/logistics-shared/current-role-journey.spec.ts'
@@ -39,6 +44,8 @@ jobs:
         run: npm run test:logistics
       - if: ${{ !cancelled() && steps.browser-install.outcome == 'success' }}
         run: npm run test:e2e
+      - if: ${{ !cancelled() && steps.browser-install.outcome == 'success' }}
+        run: npm run test:location-tools
       - name: Retain local-fixture browser evidence
         if: always()
         uses: actions/upload-artifact@v4

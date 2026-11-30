@@ -1,3 +1,4 @@
+import { LocationTools } from './location-tools';
 import {isStorageArea} from './team-areas';
 import {createInventoryMatcher} from './search';
 import {EmptyState} from './feedback';
@@ -37,9 +38,9 @@ function AuditQuantity({ item, correct,disabled }: { item: Item; correct: (item:
  const save=async()=>{const n=Number(value);if(value.trim()&&Number.isFinite(n)&&n>=0){if(n!==item.quantity&&!await correct(item,n))setValue(String(item.quantity));}else setValue(String(item.quantity));};
  return <input className="audit-quantity" disabled={disabled} type="number" min="0" step="1" aria-label={`Current quantity for ${item.name}`} value={value} onChange={e=>setValue(e.target.value)} onBlur={save} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.preventDefault();setValue(String(item.quantity));}}}/>;
 }
-export function LocationDetail({ userId, db, location, go, table, adjust, correct, verify, openItem,canWrite,busy,move,mayAddItem,addItem }: {
+export function LocationDetail({ userId, db, location, go, table, adjust, correct, verify, openItem,canWrite,canReport,busy,move,mayAddItem,addItem }: {
  mayAddItem:boolean;addItem:()=>void;userId:string;move?:(item:Item)=>void;db:Database;location:Location;go:(path:string)=>void;table:(items:Item[])=>React.ReactNode;
- adjust:(item:Item,delta:number)=>void;correct:(item:Item,quantity:number)=>Promise<boolean>;verify:()=>Promise<void>;canWrite:boolean;busy:boolean;openItem:(item:Item)=>void;
+ adjust:(item:Item,delta:number)=>void;correct:(item:Item,quantity:number)=>Promise<boolean>;verify:()=>Promise<void>;canWrite:boolean;canReport:boolean;busy:boolean;openItem:(item:Item)=>void;
 }) {
  const [context,setContext]=useListContext(userId,`location/${location.id}`,{audit:location.kind==='Drawer'&&canWrite});
  const audit=context.audit===true&&location.kind==='Drawer'&&canWrite;
@@ -67,6 +68,7 @@ export function LocationDetail({ userId, db, location, go, table, adjust, correc
  const children=db.locations.filter(l=>l.parentId===location.id&&l.active!==false);
  return <>
   <div className="location-navigation"><button className="text-button" onClick={()=>go('locations')}>All locations</button>{locationTrail(db.locations,location.id).map(l=><span key={l.id}> / <button className="text-button" onClick={()=>go(`location/${l.id}`)}>{locationLabel(l)}</button></span>)}</div>
+  <LocationTools db={db} location={location} items={direct} canReport={canReport}/>
   {children.length>0&&<LocationCards db={db} locations={children} go={go}/>}
   <section className={`panel location-detail ${audit?'audit-panel':''} ${direct.length>=15?'audit-dense':''}`}>
    <div className="panel-heading"><div><h2>{audit?'Drawer audit':'Location inventory'}</h2><p>{audit?'Count each labeled position. Correct a count with + / − or type it directly.':`${all.length} items assigned here${children.length?' or in its child locations':''}.`}</p></div>{location.kind==='Drawer'&&canWrite&&<button className="secondary" onClick={()=>setAudit(!audit)}>{audit?'View inventory':'Drawer audit'}</button>}</div>
