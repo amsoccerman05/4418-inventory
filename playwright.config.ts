@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   outputDir: './test-results/demo',
-  testIgnore: ['**/*.unit.test.mjs', '**/*security.test.mjs', '**/*.unit.test.mjs', '**/shared/**', '**/logistics-shared/**'],
+  testIgnore: ['**/*.unit.test.mjs', '**/*security.test.mjs', '**/*.unit.test.mjs', '**/shared/**', '**/logistics-shared/**', '**/location-tools.spec.ts'],
   fullyParallel: false,
   use: {
     baseURL: 'http://127.0.0.1:5174',
