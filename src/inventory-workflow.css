@@ -1,0 +1,156 @@
+/* Inventory workflow polish — shared IMPULSE V2 tokens, no workflow changes.
+   See docs/INVENTORY-DESIGN.md. Imported after the shared design system. */
+
+/* Keep search, filters and the item count visually related. */
+:is(.inventory-panel, .location-detail) .search {
+  min-height: 48px;
+  padding-inline: var(--space-3) var(--space-1);
+  gap: var(--space-2);
+  border-color: var(--suite-input-border);
+  border-radius: var(--radius-input);
+  background: var(--suite-surface);
+}
+.search:focus-within {
+  border-color: var(--suite-primary);
+  box-shadow: inset 0 0 0 1px var(--suite-primary);
+}
+:is(.inventory-panel, .location-detail) .search input {
+  font-size: 14px;
+  color: var(--suite-text);
+  line-height: 1.5;
+  padding-block: var(--space-3);
+}
+.search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-button);
+}
+.search button:hover { background: var(--suite-info-bg); color: var(--suite-primary); }
+.inventory-panel .filters, .location-detail .filters { padding: var(--panel-padding); }
+.inventory-filters { margin-top: var(--space-3); }
+.inventory-filters > summary, .more-details > summary {
+  min-height: 44px;
+  padding-block: var(--space-3);
+  line-height: 1.5;
+}
+.inventory-filters[open] > summary { padding-bottom: var(--space-2); }
+.filter-row { gap: var(--space-2); margin-top: var(--space-2); }
+.filter-row.restock-filters { margin-top: 0; }
+.inventory-filters select, .location-detail .filter-row select {
+  min-height: 44px;
+  border-radius: var(--radius-input);
+  font-size: 14px;
+}
+.filter-row .text-button { min-height: 44px; padding-inline: var(--space-2); color: var(--suite-primary); }
+.inventory-panel .table-caption { padding-inline: var(--panel-padding); padding-bottom: var(--space-3); gap: var(--space-2); }
+
+/* Inventory result actions remain independent. Preserve desktop tables and
+   the existing phone card layout, with the same target sizes in both. */
+.inventory-results td { vertical-align: middle; }
+.inventory-results :is(.item-link, .location-link) {
+  min-width: 44px;
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.inventory-results .location-link svg { flex-shrink: 0; }
+.inventory-results .result-actions :is(.text-button, .icon-button) {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-button);
+}
+.inventory-results .result-actions :is(.text-button, .icon-button):hover {
+  background: var(--suite-info-bg);
+  color: var(--suite-primary);
+}
+.inventory-results .stepper, .inventory-results .result-quantity .stepper {
+  height: 46px; /* 44px controls plus two 1px borders */
+  background: var(--suite-surface);
+  border-color: var(--suite-input-border);
+  border-radius: var(--radius-input);
+  overflow: visible;
+}
+.inventory-results .stepper button, .inventory-results .result-quantity .stepper button {
+  height: 44px;
+  width: 44px;
+}
+.inventory-results .stepper button:first-child { border-radius: 6px 0 0 6px; }
+.inventory-results .stepper button:last-child { border-radius: 0 6px 6px 0; }
+.inventory-results .stepper button:focus-visible { outline-offset: -3px; }
+.inventory-results .stepper b {
+  min-width: 40px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-results .badge {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-weight: 650;
+}
+
+/* Consistent spacing and visible hierarchy in the existing item editor. */
+.page-heading { gap: var(--space-4); margin-bottom: var(--space-5); }
+.page-actions { gap: var(--space-2); min-width: 0; }
+.modal {
+  padding: var(--space-5);
+  max-width: 100%;
+  color: var(--suite-text);
+  background: var(--suite-surface);
+}
+.modal-heading { gap: var(--space-3); margin-bottom: var(--space-4); }
+.modal-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.modal-heading .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-button);
+}
+.modal .form-grid { gap: var(--space-4); }
+.modal .form-grid label { color: var(--suite-text); gap: var(--space-2); }
+.modal .form-grid :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea) {
+  min-height: 44px;
+  color: var(--suite-text);
+  border-radius: var(--radius-input);
+}
+.modal .form-grid :is(input, select, textarea):disabled {
+  background: var(--suite-subtle);
+  color: var(--suite-muted);
+}
+.modal .more-details { margin-top: var(--space-5); }
+.modal .more-details .form-grid { padding: var(--space-2) 0 var(--panel-padding); }
+.modal .editor-help { margin-bottom: var(--panel-padding); }
+.modal .modal-actions {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+}
+.modal .modal-actions > div { flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.modal .modal-actions button { min-height: 44px; white-space: normal; }
+
+@media (max-width: 680px) {
+  :is(.inventory-panel, .location-detail) .search input,
+  .inventory-filters select, .location-detail .filter-row select,
+  .modal .form-grid :is(input,select,textarea) { font-size: 16px; }
+  .inventory-results tr {
+    gap: var(--space-3);
+    padding: var(--space-4);
+    margin-bottom: var(--space-3);
+    border-radius: var(--radius-card);
+  }
+  .inventory-results .result-actions { gap: var(--space-2); flex-wrap: wrap; }
+  .inventory-results .item-link { font-size: 16px; }
+  .page-actions > .primary { width: 100%; }
+  .modal { padding: var(--space-4); max-height: calc(100dvh - 24px); }
+  .modal .modal-actions > div { flex: 1 1 100%; }
+}
+
+/* Mouse and keyboard cues remain visible without introducing state colors. */
+:is(.inventory-filters > summary, .more-details > summary, .search button, .modal-heading .icon-button):focus-visible {
+  outline: 3px solid var(--suite-primary);
+  outline-offset: 2px;
+}
