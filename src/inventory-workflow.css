@@ -42,6 +42,7 @@
 .filter-row.restock-filters { margin-top: 0; }
 .inventory-filters select, .location-detail .filter-row select {
   min-height: 44px;
+  height: 44px; /* Preserve target over the shared 42px form minimum. */
   border-radius: var(--radius-input);
   font-size: 14px;
 }
