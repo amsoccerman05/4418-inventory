@@ -168,3 +168,4 @@ const sharedIdentity=(p:UserProfile)=>p.id!=='local-demo';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><AuthGate>{(profile,signOut,updateProfile)=><Workspace key={profile.id} profile={profile} signOut={signOut} updateProfile={updateProfile}/>}</AuthGate></React.StrictMode>);
 
 import "./design-system.css";
+import "./inventory-workflow.css";
