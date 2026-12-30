@@ -9,23 +9,23 @@ import type {UserProfile} from './services/types';
 import {usableStorage,moveTargets,archiveBlocker} from './storage-reorganization-model';
 import './storage-reorganization.css';
 
-function useStorageAccess(profile:UserProfile){
+function useStorageAccess(profile:UserProfile,enabled:boolean){
  const [access,setAccess]=useState<{id:string;role:string;version:string;reorganize:boolean;restore:boolean}|null>(null);
  const version=profile.updatedAt||'';
  useEffect(()=>{
   let active=true;let sequence=0;let controller:AbortController|undefined;
   setAccess(null);
-  if(!profile.active||!supabase||profile.role==='readonly')return;
+  if(!enabled||!profile.active||!supabase||profile.role==='readonly')return;
   const refresh=async()=>{
    const n=++sequence;controller?.abort();const currentController=new AbortController();controller=currentController;const timer=setTimeout(()=>currentController.abort(),5000);
    try {
-    const {data,error}=await supabase!.rpc('inventory_storage_reorganization_context',{}).abortSignal(currentController.signal);
+    const {data,error}=await supabase!.rpc('inventory_storage_reorganization_context',undefined,{get:true}).abortSignal(currentController.signal);
     if(active&&n===sequence)setAccess(!error&&data?.user_id===profile.id?{id:profile.id,role:profile.role,version,reorganize:data.can_reorganize===true,restore:data.can_restore===true}:null);
    }catch{if(active&&n===sequence)setAccess(null);}finally{clearTimeout(timer);}
   };
   void refresh();const timer=setInterval(refresh,30000);window.addEventListener('focus',refresh);
   return()=>{active=false;sequence++;controller?.abort();clearInterval(timer);window.removeEventListener('focus',refresh);};
- },[profile.id,profile.role,profile.active,version]);
+ },[profile.id,profile.role,profile.active,version,enabled]);
  if(profile.active&&!supabase&&profile.id==='local-demo')return {reorganize:true,restore:true};
  return profile.active&&access?.id===profile.id&&access.role===profile.role&&access.version===version?access:{reorganize:false,restore:false};
 }
@@ -89,7 +89,7 @@ function BatchQrLabels({db}:{db:Database}){
  </section>;
 }
 export function StorageReorganization({db,profile,location,run,go}:{db:Database;profile:UserProfile;location?:Location;run:RunAction;go:(path:string)=>void}){
- const {reorganize,restore}=useStorageAccess(profile);
+ const {reorganize,restore}=useStorageAccess(profile,!!db.logistics);
  if(!db.logistics)return null;
  if(location)return <LocationStructure db={db} location={location} run={run} reorganize={reorganize} restore={restore} go={go}/>;
  if(!reorganize&&!restore)return null;

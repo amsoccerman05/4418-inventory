@@ -12,7 +12,7 @@ import './restock-po.css';
 
 const call=async(name:string,args:Record<string,unknown>={})=>{
  if(!supabase)throw new Error('Shared workspace required');
- const {data,error}=await supabase.rpc(name,args);
+ const {data,error}=await supabase.rpc(name,args,name==='inventory_restock_context'?{get:true}:undefined);
  if(error)throw error;return data;
 };
 type Props={db:Database;profile:UserProfile;shared:boolean;busy:boolean;accessBlocked:boolean;restock:Item[];displayed:Item[];area:string;orderState:OrderState|'';

@@ -70,12 +70,12 @@ function HealthContent({db,profile,go,openItem,stale}:Props) {
  const [attempt,retry]=useState(0);
  useEffect(()=>{
   if(!supabase)return;
-  let live=true,sequence=0;
-  const controller=new AbortController();
+  let live=true,sequence=0;let controller:AbortController|undefined;
   const refresh=async()=>{
-   const seq=++sequence;
+   const seq=++sequence;controller?.abort();const currentController=new AbortController();controller=currentController;
+   const timeout=setTimeout(()=>currentController.abort(),5000);
    try {
-    const {data,error}=await supabase!.rpc('inventory_health_open_reports',undefined,{get:true}).abortSignal(controller.signal);
+    const {data,error}=await supabase!.rpc('inventory_health_open_reports',undefined,{get:true}).abortSignal(currentController.signal);
     if(!live||seq!==sequence)return;
     if(error||!Array.isArray(data))throw error??new Error('Unexpected report summary');
     const rows:OpenReportCount[]=data.map((r:unknown)=>{
@@ -88,12 +88,12 @@ function HealthContent({db,profile,go,openItem,stale}:Props) {
    } catch {
     // Never retain report counts after an authorization or connectivity failure.
     if(live&&seq===sequence)setReports({state:'error',rows:[]});
-   }
+   } finally {clearTimeout(timeout);}
   };
   setReports({state:'loading',rows:[]});void refresh();
   const timer=setInterval(()=>void refresh(),30000);
   window.addEventListener('focus',refresh);
-  return ()=>{live=false;sequence++;controller.abort();clearInterval(timer);window.removeEventListener('focus',refresh);};
+  return ()=>{live=false;sequence++;controller?.abort();clearInterval(timer);window.removeEventListener('focus',refresh);};
  },[profile.id,profile.role,profile.updatedAt,attempt]);
  const reportSummary=useMemo(()=>selectOpenReports(db,reports.rows,effectiveArea),[db,reports.rows,effectiveArea]);
  const areaLabel=(id:string|null)=>teamAreaLabel(db.areas.find(a=>a.id===id));
