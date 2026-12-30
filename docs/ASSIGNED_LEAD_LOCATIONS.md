@@ -50,3 +50,18 @@ If an approved emergency rollback is needed, the two grants can be disabled inde
 ## Privacy review
 
 This uses existing account readiness, membership and assigned-position data solely for role-based access. It adds no personal-data columns, audience for existing records, external service, sharing destination or retention rule. The canonical notice already describes accounts, membership, leadership positions and feature-specific permissions. Keep the existing canonical privacy links; no copied notice or student roster belongs in this repository.
+
+## Account Lead rename update
+
+The deployed capability RPC now returns `can_rename` separately from
+`assigned_lead`. The frontend honors that capability for Rename location
+without changing location creation or storage settings. Migration
+`20261230020000_inventory_account_lead_location_rename.sql` extends the existing
+name-only RPC to active, ready Lead accounts (including those without a
+functional assignment), while preserving existing Admin Lead, Mentor, and
+assigned functional lead access. Inactive members and ordinary students without
+eligible leadership assignments remain denied. No table grants, role assignments,
+location IDs, quantities, hierarchy, or other inventory operations are changed.
+Apply only after the existing canonical role rollout; the migration refuses
+unexpected capability predicate drift. Validate with synthetic permission and
+browser regressions, never real student records or production inventory writes.

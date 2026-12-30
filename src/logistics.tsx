@@ -42,8 +42,8 @@ export function ItemLocations({db,item,move,go,correct,verify}:{db:Database;item
  if(!db.logistics)return null;const current=db.items.find(i=>i.id===item.id)||item;
  return <section className="item-balances"><div className="panel-heading"><div><h2>Where they are</h2><p><b>{current.quantity} total tracked</b> · Target {current.target} overall</p><small>Expected {current.expectedQuantity??'not configured'} at home: {locationPath(db.locations,current.locationId)}</small></div>{move&&<button type="button" className="secondary" onClick={move}>Move</button>}</div>{db.logistics.balances.filter(b=>b.itemId===item.id&&(b.quantity>0||b.locationId===current.locationId)).map(b=>{const l=db.locations.find(l=>l.id===b.locationId);return <div className="balance-row" key={b.id}><button type="button" className="location-link" onClick={()=>go(`location/${b.locationId}`)}>{locationPath(db.locations,b.locationId)}</button><b>{b.quantity} here</b>{correct&&!l?.tripId&&<BalanceCorrection key={b.id+'-'+b.updatedAt} item={atLocation(db,current,b.locationId)} correct={correct} verify={verify}/>} {l?.tripId&&<button type="button" className="badge" onClick={()=>go(`trip/${l.tripId}`)}>Traveling · {db.logistics!.trips.find(t=>t.id===l.tripId)?.name}</button>}</div>})}<MovementHistory db={db} itemId={item.id}/></section>;
 }
-function useAssignedLocationAccess(profile:UserProfile){
- const [access,setAccess]=useState<{userId:string|null;assignedLead:boolean}|null>(null);
+function useLocationAccess(profile:UserProfile){
+ const [access,setAccess]=useState<{userId:string|null;assignedLead:boolean;canRename?:boolean}|null>(null);
  useEffect(()=>{
   let live=true,sequence=0;
   const refresh=async()=>{const current=++sequence;const next=await repository.locationCreationContext();if(live&&current===sequence)setAccess(next);};
@@ -52,7 +52,8 @@ function useAssignedLocationAccess(profile:UserProfile){
   void refresh();const timer=setInterval(()=>void refresh(),30000),focus=()=>void refresh();window.addEventListener('focus',focus);
   return()=>{live=false;sequence++;clearInterval(timer);window.removeEventListener('focus',focus);};
  },[profile.id,profile.active,profile.role,profile.updatedAt]);
- return profile.active&&['student','project_lead','lead','admin_lead'].includes(profile.role)&&access?.userId===profile.id&&access.assignedLead;
+ const current=profile.active&&['student','project_lead','lead','admin_lead'].includes(profile.role)&&access?.userId===profile.id?access:null;
+ return {assigned:current?.assignedLead===true,canRename:current?.canRename??current?.assignedLead??false};
 }
 function normalStorageLocation(db:Database,id:string){
  const seen=new Set<string>();let current=db.locations.find(l=>l.id===id);
@@ -65,7 +66,7 @@ function normalStorageLocation(db:Database,id:string){
 }
 export function ProjectLocationForm({db,profile,run}:{db:Database;profile:UserProfile;run:RunAction}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');const submitting=useRef(false);
- const assigned=useAssignedLocationAccess(profile),admin=isAdmin(profile),normal=admin||assigned;
+ const {assigned}=useLocationAccess(profile),admin=isAdmin(profile),normal=admin||assigned;
  const ownerAreas=db.areas.filter(a=>a.active!==false&&!isStorageArea(a)&&(normal||a.id===profile.primaryAreaId));
  const legacyArea=isLead(profile)&&ownerAreas.some(a=>a.id===profile.primaryAreaId)?profile.primaryAreaId:null;
  useEffect(()=>{setOpen(false);setError('');},[assigned,profile.id,profile.active,profile.role,legacyArea]);
@@ -86,10 +87,10 @@ export function ProjectLocationForm({db,profile,run}:{db:Database;profile:UserPr
  {error&&<p role="alert">{error}</p>}<div className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button><button className="primary" disabled={busy}>{busy?'Creating…':'Create location'}</button></div></form></CreationModal>}</>;
 }
 export function RenameLocationForm({db,location,profile,run}:{db:Database;location:Location;profile:UserProfile;run:RunAction}){
- const assigned=useAssignedLocationAccess(profile),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const {canRename}=useLocationAccess(profile),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [draft,setDraft]=useState({name:'',updatedAt:''});const submitting=useRef(false),normal=normalStorageLocation(db,location.id);
- useEffect(()=>{setOpen(false);setError('');},[assigned,profile.id,profile.active,profile.role,location.id,normal]);
- if(!db.logistics||!profile.active||(!isAdmin(profile)&&!assigned)||!normal)return null;
+ useEffect(()=>{setOpen(false);setError('');},[canRename,profile.id,profile.active,profile.role,location.id,normal]);
+ if(!db.logistics||!profile.active||(!isAdmin(profile)&&!canRename)||!normal)return null;
  return <><button className="secondary" onClick={()=>{setDraft({name:location.name||location.bin||location.storage,updatedAt:location.updatedAt||''});setError('');setOpen(true);}}><Pencil size={16}/>Rename location</button>{open&&<CreationModal heading="Rename location" busy={busy} close={()=>setOpen(false)}><form onSubmit={async e=>{
   e.preventDefault();if(submitting.current)return;submitting.current=true;setBusy(true);setError('');
   try {if(await run('rename_location',{id:location.id,name:draft.name.trim(),updatedAt:draft.updatedAt}))setOpen(false);else setError('Location not renamed. If it changed, close and reopen Rename before trying again.');}

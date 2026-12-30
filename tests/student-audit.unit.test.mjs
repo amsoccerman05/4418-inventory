@@ -20,7 +20,7 @@ const areas=[{id:'active',name:'Power'},{id:'inactive',name:'Software',active:fa
 const admin=p=>p.active&&['admin','mentor'].includes(p.role);
 function locationView(p,assigned=false,enabled=true){
  const source=definition(logistics,'ProjectLocationForm').replace('export ','');
- const Component=compile(source+'\nreturn ProjectLocationForm;',{React,useState:React.useState,useRef:React.useRef,useEffect:React.useEffect,useAssignedLocationAccess:()=>assigned,isAdmin:admin,isLead:p=>p.active&&['lead','admin_lead'].includes(p.role),isStorageArea:a=>a.id==='storage',Plus:()=>null});
+ const Component=compile(source+'\nreturn ProjectLocationForm;',{React,useState:React.useState,useRef:React.useRef,useEffect:React.useEffect,useLocationAccess:()=>({assigned,canRename:assigned}),isAdmin:admin,isLead:p=>p.active&&['lead','admin_lead'].includes(p.role),isStorageArea:a=>a.id==='storage',Plus:()=>null});
  return renderToStaticMarkup(React.createElement(Component,{profile:p,db:{areas,logistics:enabled?{}:null},run:()=>{throw Error('Rendering cannot write');}}));
 }
 test('unassigned account Lead sees an explanation instead of an impossible location action',()=>{
@@ -77,4 +77,16 @@ test('quantity-only success dismisses through the saved callback, not explicit-c
  const find=node=>{if(!node||typeof node!=='object')return; if(node.type==='form')return node;for(const child of [node.props?.children].flat(Infinity)){const result=find(child);if(result)return result;}};
  await find(tree).props.onSubmit({preventDefault(){}});
  assert.equal(saved,1);assert.equal(closed,0);assert.match(h.state().error,/was saved.*do not submit the change again/);
+});
+
+test('location rename control follows the authenticated server capability, distinct from creation',()=>{
+ const source=definition(logistics,'RenameLocationForm').replace('export ','');
+ const render=(p,canRename,normal=true)=>renderToStaticMarkup(React.createElement(
+  compile(source+'\nreturn RenameLocationForm;',{React,useState:React.useState,useRef:React.useRef,useEffect:React.useEffect,useLocationAccess:()=>({canRename}),isAdmin:admin,normalStorageLocation:()=>normal,Pencil:()=>null}),
+  {profile:p,db:{logistics:{}},location:{id:'synthetic-location'},run:()=>{throw Error('Rendering cannot write');}}));
+ for(const role of ['lead','admin_lead'])assert.match(render(profile(role),true),/Rename location/);
+ assert.match(render(profile('mentor'),false),/Rename location/);
+ for(const role of ['lead','admin_lead','student','readonly','project_lead'])assert.equal(render(profile(role),false),'');
+ assert.equal(render(profile('lead',null,false),true),'');
+ assert.equal(render(profile('mentor'),true,false),'');
 });

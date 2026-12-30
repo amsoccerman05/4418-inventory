@@ -111,7 +111,7 @@ export class SupabaseInventoryRepository implements InventoryRepository {
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
   try {
    const {data,error}=await this.client().rpc('inventory_location_creation_context',undefined,{get:true}).abortSignal(controller.signal);
-   if(!error&&data&&typeof data.user_id==='string')return {userId:data.user_id,assignedLead:data.assigned_lead===true};
+   if(!error&&data&&typeof data.user_id==='string')return {userId:data.user_id,assignedLead:data.assigned_lead===true,canRename:typeof data.can_rename==='boolean'?data.can_rename:undefined};
   } catch { /* Missing migration, timeout and failures all leave the additive UI disabled. */ }
   finally {clearTimeout(timeout);}
   return {userId:null,assignedLead:false};
