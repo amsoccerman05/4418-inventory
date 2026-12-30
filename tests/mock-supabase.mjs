@@ -42,6 +42,7 @@ if(logistics){
  await db.exec(await readFile(new URL('../supabase/migrations/20261028170803_inventory_post_lock_authority.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('./fixtures/location-rename-live-baseline.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261230020000_inventory_account_lead_location_rename.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261230023400_inventory_location_description.sql',import.meta.url),'utf8'));
 }
 
 const jwt=id=>Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000)})).toString('base64url')+'.test-signature';
