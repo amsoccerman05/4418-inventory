@@ -42,7 +42,36 @@ test('stale rename preserves the concurrent name and can recover after reopen',a
  await page.route('**/rest/v1/rpc/inventory_location_creation_context',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user_id:'00000000-0000-4000-8000-000000000006',assigned_lead:false})}));
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.getByRole('button',{name:'Rename location',exact:true})).toHaveCount(0);
 });
-for(const role of ['student','readonly','lead'])test(`${role} does not gain rename or storage settings`,async({page})=>{
+for(const role of ['student','readonly','pendingLead'])test(`${role} does not gain rename or storage settings`,async({page})=>{
  await login(page,role);await page.goto('/#location/10000000-0000-4000-8000-000000000001');await expect(page.getByRole('heading',{name:'TA-01',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Rename location',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Edit storage settings',exact:true})).toHaveCount(0);
+});
+
+for(const [role,width] of [['lead',390],['leadUnassigned',1440],['adminLeadUnassigned',390],['mentor',1440]] as const)test(`${role} can rename without changing location identity or contents at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ const headers=await login(page,role);
+ const mentor=await page.request.post(api+'/auth/v1/token?grant_type=password',{data:{email:'mentor@example.test',password:'test-password'}});
+ const token=(await mentor.json()).access_token;
+ const create=await page.request.post(api+'/rest/v1/rpc/inventory_action',{headers:{Authorization:'Bearer '+token},data:{p_action:'create_location',p_data:{name:`Synthetic name-only ${role}`,kind:'Box',classification:'permanent'}}});expect(create.ok()).toBe(true);
+ const {id}=await create.json();
+ const read=async()=> (await (await page.request.get(api+'/rest/v1/locations?id=eq.'+id,{headers})).json())[0];
+ const before=await read();await page.goto('/#location/'+id);
+ await page.getByRole('button',{name:'Rename location',exact:true}).click();
+ await page.getByLabel('New location name',{exact:true}).fill(`Renamed ${role}`);
+ await page.getByRole('button',{name:'Save name',exact:true}).click();
+ await expect(page.getByRole('heading',{name:`Renamed ${role}`,exact:true})).toBeVisible();
+ const after=await read();const omit=({name,updated_at,...rest}:Record<string,unknown>)=>rest;
+ expect(omit(after)).toEqual(omit(before));
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ if(role!=='mentor')await expect(page.getByRole('button',{name:'Edit storage settings',exact:true})).toHaveCount(0);
+});
+
+test('explicit server denial overrides an assigned-lead capability for renaming',async({page})=>{
+ await login(page,'assigned');
+ await page.route('**/rest/v1/rpc/inventory_location_creation_context',route=>route.fulfill({status:200,json:{user_id:'00000000-0000-4000-8000-000000000006',assigned_lead:true,can_rename:false}}));
+ const permission=page.waitForResponse(response=>response.url().includes('/rpc/inventory_location_creation_context'));
+ await page.goto('/#location/10000000-0000-4000-8000-000000000001');
+ await permission;
+ await expect(page.getByRole('heading',{name:'TA-01',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Rename location',exact:true})).toHaveCount(0);
 });
