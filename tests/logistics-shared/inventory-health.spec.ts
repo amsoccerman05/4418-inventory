@@ -44,7 +44,7 @@ for(const role of ['student','readonly'])test(`${role} cannot open health by nav
 
 test('report API rejection never masquerades as zero; retry succeeds without a write',async({page})=>{
  await login(page,'mentor');let fail=true;
- await page.route(/\/rpc\/inventory_health_open_reports(?:\?.*)?$/,route=>route.fulfill(fail?{status:503,json:{code:'PGRST202',message:'Synthetic unavailable'}}:{status:200,json:[]}));
+ await page.route(/\/rpc\/inventory_health_open_reports(?:\?.*)?$/,route=>route.fulfill(fail?{status:403,json:{code:'42501',message:'Synthetic denied'}}:{status:200,json:[]}));
  await page.goto('/#health');
  const reports=page.getByRole('region',{name:'Open location reports'});
  await expect(reports.getByRole('alert')).toContainText('Unknown is not zero');
