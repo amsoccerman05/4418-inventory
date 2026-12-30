@@ -1,0 +1,17 @@
+.storage-tools { padding:1rem; margin-block:1rem; display:grid; gap:.75rem; justify-items:start; }
+.storage-tools h2,.storage-tools p { margin:0; }
+.storage-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+.storage-tools button,.storage-tools select,.storage-tools input:not([type=checkbox]) { min-height:44px; }
+.storage-search { display:grid; width:100%; max-width:440px; gap:.25rem; }
+.storage-label-options { width:100%; display:grid; max-height:320px; overflow:auto; border:1px solid var(--suite-border, currentColor); border-radius:8px; }
+.storage-label-options label { padding:.5rem .75rem; min-height:44px; display:flex; align-items:center; gap:.75rem; overflow-wrap:anywhere; }
+.storage-label-options label + label { border-top:1px solid var(--suite-border, currentColor); }
+.storage-label-options input[type=checkbox] { width:20px; height:20px; flex:0 0 auto; }
+.storage-archive-list { display:grid; gap:.25rem; text-align:left; }
+.storage-print-labels { display:none; }
+@media print {
+ body:has(> .storage-print-labels) > :not(.storage-print-labels) { display:none !important; }
+ body:has(> .storage-print-labels) { background:white !important; margin:0; }
+ body > .storage-print-labels { display:block; font-size:11px; }
+ body > .storage-print-labels > .bin-print-label { display:inline-block; vertical-align:top; width:2.5in; max-width:100%; border:1px solid #666; padding:8px; margin:4px; break-inside:avoid; box-sizing:border-box; }
+}
