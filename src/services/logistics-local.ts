@@ -1,3 +1,4 @@
+import {archiveBlocker,descendants,moveTargets,usableStorage} from '../storage-reorganization-model';
 import {createId} from '../utils/id';
 import type {Database} from '../data';
 import {type Logistics,type InventoryAction,type ActionData,type Manifest,type TripStatus} from './logistics-model';
@@ -25,6 +26,18 @@ export function localAction(database:Database,action:InventoryAction|'enable',d:
    db.locations=db.locations.map(l=>l.tripId===tid?{...l,active:false}:l);
   }
   trip.status=state;g.movements.unshift({id:createId(),itemId:'',itemName:trip.name,quantity:0,from:'',to:'',tripId:tid,type:'resolution',userId:'local-demo',note:'Trip status: '+state,createdAt:now});return db;
+ }
+ if(['move_location','archive_location','restore_location'].includes(action)){
+  const target=db.locations.find(l=>l.id===str('id')),restoring=action==='restore_location';
+  if(!target||!usableStorage(db.locations,target.id,restoring)||(target.active===false)!==restoring)throw new Error('Location unavailable');
+  if((target.updatedAt||'')!==str('updatedAt'))throw new Error('Location changed. Close and reopen this form.');
+  if(action==='move_location'){
+   const parent=moveTargets(db.locations,target.id).find(l=>l.id===str('parentId'));if(!parent)throw new Error('Choose an active normal destination outside the location subtree.');
+   target.parentId=parent.id;target.storage=parent.name||parent.bin||parent.storage;
+   for(const child of descendants(db.locations,target.id)){if(child.room!==parent.room||child.id===target.id){child.room=parent.room;child.updatedAt=now;}}
+  }else if(action==='archive_location'){const reason=archiveBlocker(db,target.id);if(reason)throw new Error(reason);target.active=false;target.updatedAt=now;}
+  else {target.active=true;target.updatedAt=now;}
+  return db;
  }
  if(action==='configure_location'){const l=db.locations.find(l=>l.id===str('id'));if(!l)throw new Error('Location unavailable');if((l.updatedAt||'')!==str('updatedAt'))throw new Error('This location changed. Close and reopen settings before trying again.');if(['Drawer','Bin'].includes(str('kind'))&&db.locations.some(c=>c.parentId===l.id))throw new Error('A location with children cannot become a drawer or bin');l.kind=str('kind') as typeof l.kind;l.classification=str('classification') as typeof l.classification;if('description' in d){if(typeof d.description!=='string'||d.description.length>10000)throw new Error('Enter a description up to 10000 characters');l.description=d.description.trim();}l.updatedAt=new Date().toISOString();return db;}
  if(action==='rename_location'){const l=db.locations.find(l=>l.id===str('id'));if(!l)throw new Error('Location unavailable');if((l.updatedAt||'')!==str('updatedAt'))throw new Error('This location changed. Close and reopen Rename before trying again.');const name=str('name').trim();if(!name||name.length>200)throw new Error('Enter a location name up to 200 characters');l.name=name;l.updatedAt=new Date().toISOString();return db;}

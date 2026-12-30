@@ -14,9 +14,13 @@ const kinds = [
 type Kind = typeof kinds[number][0];
 type Report = { id:string; location_id:string; item_id:string|null; kind:Kind; created_at:string };
 const SELECT = 'id,location_id,item_id,kind,created_at';
-const labelUrl = (id:string) => /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(id)
+export const labelUrl = (id:string) => /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(id)
  ? `https://inventory.frc4418.org/#location/${id.toLowerCase()}` : null;
 const notInstalled = (e:{code?:string}) => ['42P01','PGRST205'].includes(e.code ?? '');
+
+export function InventoryQrLabel({location,path,url}:{location:Location;path:string;url:string}){
+ return <><div className="bin-label-title"><small>TEAM 4418 • INVENTORY</small><strong>{locationLabel(location)}</strong><span>{path}</span></div><QRCodeSVG title="Scan to open this location" value={url} size={144} level="M" marginSize={4}/><small>Scan to open · Sign-in required</small></>;
+}
 
 export function LocationTools({db,location,items,canReport}:{db:Database;location:Location;items:Item[];canReport:boolean}) {
  const [label,setLabel]=useState(false), [form,setForm]=useState(false), [kind,setKind]=useState<Kind>('not_here');
@@ -38,7 +42,7 @@ export function LocationTools({db,location,items,canReport}:{db:Database;locatio
    setError(notInstalled(e as {code?:string})?'Location reports are not available yet. Tell your mentor about the issue.':'Couldn’t send the report. Try again. Inventory was not changed.');
   } finally { pending.current=false;setBusy(false); }
  };
- const qr=<><div className="bin-label-title"><small>TEAM 4418 • INVENTORY</small><strong>{locationLabel(location)}</strong><span>{path}</span></div><QRCodeSVG title="Scan to open this location" value={url} size={144} level="M" marginSize={4}/><small>Scan to open · Sign-in required</small></>;
+ const qr=<InventoryQrLabel location={location} path={path} url={url}/>;
  return <section className="panel bin-tools" aria-label="Location label and reporting">
   <div className="bin-tools-actions">
    <button type="button" className="secondary" aria-expanded={label} onClick={()=>setLabel(!label)}><QrCode size={17}/> QR label</button>

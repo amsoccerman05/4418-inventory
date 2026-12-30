@@ -1,0 +1,15 @@
+.restock-selection,.restock-po-tracker header,.restock-po-actions,.restock-tracked-line,.restock-po-lines>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.restock-selection{padding:12px 16px;border-bottom:1px solid var(--suite-border,#dde4e0)}
+.restock-selection>div:last-child,.restock-line-actions,.restock-po-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.restock-selection small,.restock-tracked-line small,.restock-po-lines small{display:block;color:var(--suite-muted,#60716a);padding-top:3px}
+.restock-po-status{padding:8px 12px}.restock-po-editor,.restock-po-tracker{margin-top:16px;padding:var(--panel-padding,20px)}
+.restock-po-editor h2,.restock-po-tracker h2{margin:0 0 8px}.restock-po-editor form{display:grid;gap:12px;margin-top:12px}
+.restock-po-lines{display:grid;gap:8px}.restock-po-lines>div,.restock-tracked-line{border-bottom:1px solid var(--suite-border,#dde4e0);padding:8px 0}
+.restock-po-fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.restock-po-editor label{display:grid;gap:4px;font-weight:500}.restock-po-editor input:not([type=checkbox]),.restock-po-editor textarea{width:100%;min-width:0;font-size:16px}
+.restock-po-editor .restock-po-check{display:flex;align-items:flex-start;gap:8px}.restock-po-check input,.table-scroll input[type=checkbox]{width:18px;height:18px;flex:0 0 18px}
+.restock-po-tracker details{border-top:1px solid var(--suite-border,#dde4e0);padding-top:10px;margin-top:10px}
+.restock-po-tracker summary{cursor:pointer;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:44px}
+.restock-po-detail{padding:8px 0}.restock-po-detail>a{margin-right:10px}
+.restock-po-tracker .badge{white-space:normal}
+@media(max-width:600px){.restock-po-fields{grid-template-columns:1fr}.restock-po-editor,.restock-po-tracker{padding:12px}.restock-po-actions{justify-content:stretch}.restock-po-actions button{flex:1}.restock-tracked-line>*{min-width:0;max-width:100%}}
