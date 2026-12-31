@@ -1,6 +1,7 @@
+import type {StockLevel} from '../bulk-stock-model';
 import type {Database, Item} from '../data';
 export type LocationClass='permanent'|'project'|'robot'|'travel'|'temporary'|'checkout'|'other';
-export interface Balance {id:string;itemId:string;locationId:string;quantity:number;updatedAt:string;lastVerified:string;lastVerifiedBy?:string}
+export interface Balance {id:string;itemId:string;locationId:string;quantity:number;updatedAt:string;lastVerified:string;lastVerifiedBy?:string;stockLevel?:StockLevel;stockObservedAt?:string}
 export const tripStatuses=['planning','packing','in_transit','at_event','returning','closed','cancelled'] as const;
 export type TripStatus=typeof tripStatuses[number];
 export interface Trip {id:string;name:string;event:string;destination:string;start:string;end:string;status:TripStatus;notes:string}
@@ -16,7 +17,7 @@ export function atLocation(db:Database,item:Item,locationId:string):Item {
  if(!db.logistics)return item;
  const balance=db.logistics.balances.find(b=>b.itemId===item.id&&b.locationId===locationId);
  const quantity=balance?.quantity??0;
- return {...item,quantity,totalQuantity:item.quantity,homeLocationId:item.locationId,locationId,balanceLocationId:locationId,expectedQuantity:item.locationId===locationId?item.expectedQuantity:null,assignedElsewhere:Math.max(0,item.quantity-quantity),lastVerified:balance?.lastVerified??'',lastVerifiedBy:balance?.lastVerifiedBy};
+ return {...item,quantity,totalQuantity:item.quantity,homeLocationId:item.locationId,locationId,balanceLocationId:locationId,balanceUpdatedAt:balance?.updatedAt,stockLevel:balance?.stockLevel,stockObservedAt:balance?.stockObservedAt,expectedQuantity:item.locationId===locationId?item.expectedQuantity:null,assignedElsewhere:Math.max(0,item.quantity-quantity),lastVerified:balance?.lastVerified??'',lastVerifiedBy:balance?.lastVerifiedBy};
 }
 export function locationItems(db:Database,id:string){return db.items.filter(i=>i.locationId===id||balanceAt(db,i.id,id)>0).map(i=>atLocation(db,i,id));}
 export const unaccounted=(i:Item)=>Math.max(0,(i.expectedQuantity??0)-i.quantity-(i.assignedElsewhere??0));

@@ -1,3 +1,4 @@
+import type {StockLevel} from '../bulk-stock-model';
 import type {InventoryAction,ActionData,Media} from './logistics-model';
 import type { Database, Item } from '../data';
 export const userRoles=['readonly','student','project_lead','lead','admin_lead','admin','mentor'] as const;
@@ -14,6 +15,7 @@ export interface InventoryRepository {
  load():Promise<Database>;
  apply(before:Database,next:Database):Promise<void>;
  quantity(item:Item,change:{delta?:number;quantity?:number;verify?:boolean}):Promise<QuantityResult>;
+ recordStockLevel(item:Item,level:StockLevel):Promise<void>;
  verifyDrawer(db:Database,id:string):Promise<void>;
  subscribe(onChange:()=>void,onStatus:(message:string)=>void):()=>void;
  profiles():Promise<UserProfile[]>;

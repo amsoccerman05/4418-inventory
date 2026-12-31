@@ -1,3 +1,4 @@
+import {stockLevelFromValue} from '../bulk-stock-model';
 import { blankItem, type Item, type Area, type Location, type Database } from '../data';
 import type { InventoryEvent, UserProfile } from './types';
 export type Row=Record<string,unknown>;
@@ -29,7 +30,7 @@ export async function migrationData(source:Database,current:Database):Promise<Da
  return {...current,areas:[...current.areas,...areas.filter(a=>!current.areas.some(x=>x.id===a.id))],locations:[...current.locations,...locations.filter(l=>!current.locations.some(x=>x.id===l.id))],items:[...current.items,...items.filter(i=>!current.items.some(x=>x.id===i.id))],categories:[...new Set([...current.categories,...source.categories,...items.map(i=>i.category)])]};
 }
 
-export const balanceFromRow=(r:Row)=>({id:str(r,'id'),itemId:str(r,'inventory_item_id'),locationId:str(r,'location_id'),quantity:Number(r.quantity),updatedAt:str(r,'updated_at'),lastVerified:str(r,'last_verified_at'),lastVerifiedBy:str(r,'last_verified_by')});
+export const balanceFromRow=(r:Row)=>({id:str(r,'id'),itemId:str(r,'inventory_item_id'),locationId:str(r,'location_id'),quantity:Number(r.quantity),updatedAt:str(r,'updated_at'),lastVerified:str(r,'last_verified_at'),lastVerifiedBy:str(r,'last_verified_by'),stockLevel:stockLevelFromValue(r.stock_level),stockObservedAt:str(r,'stock_observed_at')});
 export const tripFromRow=(r:Row)=>({id:str(r,'id'),name:str(r,'name'),event:str(r,'event_name'),destination:str(r,'destination'),start:str(r,'start_date'),end:str(r,'end_date'),status:str(r,'status') as import('./logistics-model').TripStatus,notes:str(r,'notes')});
 export const manifestFromRow=(r:Row)=>({ownership:str(r,'ownership'),id:str(r,'id'),tripId:str(r,'trip_id'),itemId:str(r,'inventory_item_id'),quantity:Number(r.quantity),homeLocationId:str(r,'home_location_id'),currentLocationId:str(r,'current_location_id'),status:str(r,'status') as import('./logistics-model').Manifest['status'],resolution:str(r,'resolution'),notes:str(r,'notes')});
 export const movementFromRow=(r:Row)=>({id:str(r,'id'),itemId:str(r,'inventory_item_id'),itemName:str(r,'item_name'),quantity:Number(r.quantity),from:str(r,'from_location_id'),to:str(r,'to_location_id'),tripId:str(r,'trip_id'),type:str(r,'movement_type'),userId:str(r,'user_id'),note:str(r,'note'),createdAt:str(r,'created_at')});

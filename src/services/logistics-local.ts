@@ -47,7 +47,7 @@ export function localAction(database:Database,action:InventoryAction|'enable',d:
  const source=db.locations.find(l=>l.id===src),dest=db.locations.find(l=>l.id===dst);
  const balance=g.balances.find(b=>b.itemId===item.id&&b.locationId===src);const have=balance?.quantity??0;
  const event=(type:string,q:number,from=src,to=dst||'',text=note)=>g.movements.unshift({id:createId(),itemId:item.id,itemName:item.name,quantity:q,from,to,tripId:tid,type,userId:'local-demo',note:text,createdAt:now});
- const set=(id:string,q:number)=>{const b=g.balances.find(x=>x.itemId===item.id&&x.locationId===id);if(b){b.quantity=q;b.updatedAt=now;}else g.balances.push({id:createId(),itemId:item.id,locationId:id,quantity:q,updatedAt:now,lastVerified:''});};
+ const set=(id:string,q:number)=>{const b=g.balances.find(x=>x.itemId===item.id&&x.locationId===id);if(b){b.quantity=q;b.updatedAt=now;delete b.stockLevel;delete b.stockObservedAt;}else g.balances.push({id:createId(),itemId:item.id,locationId:id,quantity:q,updatedAt:now,lastVerified:''});};
  if(action==='resolve'&&m?.status==='approved'){if(!note.trim())throw new Error('A resolution note is required');if(!Number.isFinite(qty)||qty<=0||qty>m.quantity)throw new Error('Quantity exceeds this approval');if(qty<m.quantity){m.quantity-=qty;g.manifest.push({...m,id:createId(),quantity:qty,status:'resolved',resolution:'Not packed: '+note});}else{m.status='resolved';m.resolution='Not packed: '+note;}event('resolution',0);return db;}
  if(!Number.isFinite(qty)||qty<(action==='adjust'?0:Number.MIN_VALUE))throw new Error('Enter a valid quantity');
  if(!source||source.active===false)throw new Error('Source is unavailable');
@@ -90,7 +90,7 @@ export function syncLocalBalances(before:Database,next:Database):Database {
   let b=g.balances.find(b=>b.itemId===item.id&&b.locationId===home);
   const otherTotal=g.balances.filter(b=>b.itemId===item.id&&b.locationId!==home).reduce((n,b)=>n+b.quantity,0);
   if(item.quantity<otherTotal)throw new Error('Correct the specific location instead of reducing allocated stock');
-  if(!b){b={id:createId(),itemId:item.id,locationId:home,quantity:0,updatedAt:item.updatedAt,lastVerified:item.lastVerified};g.balances.push(b);}b.quantity=item.quantity-otherTotal;b.lastVerified=item.lastVerified;b.updatedAt=item.updatedAt;
+  if(!b){b={id:createId(),itemId:item.id,locationId:home,quantity:0,updatedAt:item.updatedAt,lastVerified:item.lastVerified};g.balances.push(b);}if(b.quantity!==item.quantity-otherTotal||b.lastVerified!==item.lastVerified){delete b.stockLevel;delete b.stockObservedAt;b.updatedAt=item.updatedAt;}b.quantity=item.quantity-otherTotal;b.lastVerified=item.lastVerified;
  }
  g.balances=g.balances.filter(b=>result.items.some(i=>i.id===b.itemId));return result;
 }

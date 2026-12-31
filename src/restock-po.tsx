@@ -1,3 +1,4 @@
+import {hasVisualEstimate} from './bulk-stock-model';
 import {useEffect,useRef,useState} from 'react';
 import {ShoppingCart,Download,ExternalLink,Copy,ClipboardCheck} from 'lucide-react';
 import {supabase,friendlyError} from './services/supabase';
@@ -46,7 +47,7 @@ export function RestockWorkspace({db,profile,shared,busy,accessBlocked,restock,d
  },[allowed,profile.id,profile.role,profile.updatedAt]);
  const selected=displayed.filter(i=>selection.includes(i.id)),group=selected[0];
  const linked=new Set(context?.lines.filter(outstanding).map(l=>l.item_id)||[]);
- const canSelect=(i:Item)=>!disabled&&!draft&&context?.can_create===true&&needed(i)>0&&i.vendor.trim()!==''&&orderStatus(i)!=='Ordered'&&!linked.has(i.id)&&
+ const canSelect=(i:Item)=>!hasVisualEstimate(db,i.id)&&!disabled&&!draft&&context?.can_create===true&&needed(i)>0&&i.vendor.trim()!==''&&orderStatus(i)!=='Ordered'&&!linked.has(i.id)&&
   !!db.areas.find(a=>a.id===i.areaId&&a.active!==false&&!isStorageArea(a))&&(!group||sameOrderGroup(group,i));
  const clearSelection=()=>{setSelection([]);setDraft(null);};
  const changeFilter=(fn:()=>void)=>{clearSelection();fn();};
@@ -58,6 +59,7 @@ export function RestockWorkspace({db,profile,shared,busy,accessBlocked,restock,d
  const updateDraft=(patch:Partial<Draft>)=>setDraft(d=>d?{...d,...patch}:null);
  const submitDraft=async()=>{
   if(!draft||disabled||!context?.can_create||inflight.current)return;
+  if(draft.items.some(i=>hasVisualEstimate(db,i.id))){setError('A selected item has a visual estimate. Confirm exact counts before saving a purchase draft.');return;}
   const quantities=draft.items.map(item=>({item_id:item.id,quantity:Number(draft.quantities[item.id]),updated_at:item.updatedAt}));
   if(!draft.confirmed||!sheetTabURL(draft.sheet.trim())||!validAmount(draft.amount.trim())||!draft.purpose.trim()||draft.items.some(i=>!validQuantity(draft.quantities[i.id]))){setError('Review quantities, Google Sheet tab link and confirmed total before saving.');return;}
   inflight.current=true;setSubmitting(true);setError('');setMessage('');
@@ -100,7 +102,7 @@ export function RestockWorkspace({db,profile,shared,busy,accessBlocked,restock,d
  {context?.can_create&&<div className="restock-selection"><div><strong>{selected.length?selected.length+' selected':'Select items for a purchase request'}</strong><small>{groupName||'One draft per vendor and team area. Set missing vendor details first.'}</small></div><div><button className="text-button" disabled={!selected.length||!!draft||submitting} onClick={clearSelection}>Clear selection</button><button className="primary" disabled={!selected.length||!!draft||disabled} onClick={prepare}>Prepare PO draft</button></div></div>}
  <div className="table-scroll"><table><thead><tr>{context?.can_create&&<th scope="col">PO</th>}{['Item / Area','Current','Minimum','Target','Needed','Vendor','Status'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{displayed.map(i=><tr key={i.id} className="clickable-row" onClick={e=>{if(!(e.target as HTMLElement).closest('button,a,input,select,textarea,.stepper'))openItem(i);}}>
  {context?.can_create&&<td><input type="checkbox" aria-label={'Select '+i.name+' for purchase request'} checked={selected.some(x=>x.id===i.id)} disabled={!canSelect(i)} onChange={e=>setSelection(s=>e.target.checked?[...s,i.id]:s.filter(id=>id!==i.id))}/></td>}
- <td><Photo compact alt={i.name} itemType={i.itemType} photo={db.logistics?.media.find(p=>p.entityType==='items'&&p.entityId===i.id)}/><button className="item-link" onClick={()=>openItem(i)}>{i.name}</button><small>{teamAreaLabel(db.areas.find(a=>a.id===i.areaId))}</small></td><td>{i.quantity} {i.unit}</td><td>{i.minimum}</td><td>{i.target}</td><td><b>+{needed(i)}</b></td><td>{vendorURL(i.url)?<a href={vendorURL(i.url)} target="_blank" rel="noopener noreferrer">{i.vendor||'View vendor'} <ExternalLink size={12}/></a>:i.vendor||'—'}</td><td><span className={`badge ${orderStatus(i)==='Received'?'good':'low'}`}>{orderStatus(i)}</span>{linked.has(i.id)&&<small>Linked PO below</small>}</td></tr>)}</tbody></table>
+ <td><Photo compact alt={i.name} itemType={i.itemType} photo={db.logistics?.media.find(p=>p.entityType==='items'&&p.entityId===i.id)}/><button className="item-link" onClick={()=>openItem(i)}>{i.name}</button><small>{teamAreaLabel(db.areas.find(a=>a.id===i.areaId))}</small></td><td>{i.quantity} {i.unit}{hasVisualEstimate(db,i.id)&&<small>Visual estimate — verify count</small>}</td><td>{i.minimum}</td><td>{i.target}</td><td>{hasVisualEstimate(db,i.id)?'Count first':<b>+{needed(i)}</b>}</td><td>{vendorURL(i.url)?<a href={vendorURL(i.url)} target="_blank" rel="noopener noreferrer">{i.vendor||'View vendor'} <ExternalLink size={12}/></a>:i.vendor||'—'}</td><td><span className={`badge ${orderStatus(i)==='Received'?'good':'low'}`}>{orderStatus(i)}</span>{linked.has(i.id)&&<small>Linked PO below</small>}</td></tr>)}</tbody></table>
  {!displayed.length&&<EmptyState title={restock.length?'No items match these filters':db.items.length?'Stock levels look good':'No inventory items available'} description={restock.length?'Try another area or order status, or clear the restock filters.':db.items.length?'No available items currently need restocking.':'There are no available items to check for restocking. Ask your lead or mentor if you expected inventory.'}><button className="secondary" onClick={browse}>Browse inventory</button></EmptyState>}</div></section>
  {draft&&<section className="panel restock-po-editor" aria-labelledby="restock-draft-heading"><h2 id="restock-draft-heading">Prepare Finance draft</h2><p>One PO for {draft.items[0].vendor}. Copy these line items into the school's actual PO tab. The Google Sheet stays authoritative.</p>
  <form onSubmit={e=>{e.preventDefault();void submitDraft();}}>

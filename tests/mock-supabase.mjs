@@ -46,6 +46,7 @@ if(logistics){
  await db.exec(await readFile(new URL('../supabase/migrations/20261130204500_inventory_location_reports.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261230023001_inventory_health_summary.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261230023002_inventory_storage_reorganization.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261231001444_inventory_bulk_stock_level.sql',import.meta.url),'utf8'));
 }
 
 const jwt=id=>Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000)})).toString('base64url')+'.test-signature';
@@ -79,12 +80,13 @@ const server=createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/rest/v1/rpc/')){
    const fn=url.pathname.split('/').at(-1);let result;
-   if(fn==='inventory_features'){send(logistics?200:404,logistics?4:{code:'PGRST202',message:'V1 fixture has no logistics migration'});return;}
+   if(fn==='inventory_features'){send(logistics?200:404,logistics?5:{code:'PGRST202',message:'V1 fixture has no logistics migration'});return;}
    if(fn==='inventory_storage_reorganization_context'){if(!logistics){send(404,{code:'PGRST202',message:'Storage organization migration is not installed'});return;}const context=await asUser(id,tx=>tx.query('select public.inventory_storage_reorganization_context() result'));send(200,context.rows[0].result);return;}
    if(fn==='inventory_health_open_reports'){if(!logistics){send(404,{code:'PGRST202',message:'Inventory health migration is not installed'});return;}const r=await asUser(id,tx=>tx.query('select * from public.inventory_health_open_reports()'));send(200,r.rows);return;}
    if(fn==='inventory_location_creation_context'){if(!logistics){send(404,{code:'PGRST202',message:'Location permission migration is not installed'});return;}const context=await asUser(id,tx=>tx.query('select public.inventory_location_creation_context() result'));send(200,context.rows[0].result);return;}
    if(fn==='change_inventory_quantity')result=await asUser(id,tx=>tx.query('select public.change_inventory_quantity($1,$2,$3,$4,$5) as result',[input.p_id,input.p_delta,input.p_quantity,input.p_expected_updated_at,input.p_verify]));
    else if(fn==='inventory_action')result=await asUser(id,tx=>tx.query('select public.inventory_action($1,$2) as result',[input.p_action,JSON.stringify(input.p_data)]));
+   else if(fn==='record_inventory_stock_level')result=await asUser(id,tx=>tx.query('select public.record_inventory_stock_level($1,$2,$3,$4,$5) as result',[input.p_item,input.p_location,input.p_level,input.p_item_version,input.p_balance_version]));
    else if(fn==='verify_balance_location')result=await asUser(id,tx=>tx.query('select public.verify_balance_location($1,$2) as result',[input.p_location,JSON.stringify(input.p_expected)]));
    else if(fn==='verify_inventory_drawer')result=await asUser(id,tx=>tx.query('select public.verify_inventory_drawer($1,$2) as result',[input.p_location_id,JSON.stringify(input.p_expected)]));
    else if(fn==='apply_inventory_changes')result=await asUser(id,tx=>tx.query('select public.apply_inventory_changes($1) as result',[JSON.stringify(input.p_changes)]));
