@@ -1,3 +1,4 @@
+import {bulkNeedsExactReview,bulkStockLabels} from './bulk-stock-model';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Activity,AlertTriangle,ArrowRight,ClipboardCheck,Copy,Flag,Wrench} from 'lucide-react';
 import type {Database,Item} from './data';
@@ -66,6 +67,7 @@ function HealthContent({db,profile,go,openItem,stale}:Props) {
  const [area,setArea]=useState(()=>db.areas.some(a=>a.id===profile.primaryAreaId)&&profile.role==='lead'?profile.primaryAreaId!:'');
  const effectiveArea=area===UNASSIGNED_AREA||db.areas.some(a=>a.id===area)?area:'';
  const health=useMemo(()=>buildInventoryHealth(db,effectiveArea),[db,effectiveArea]);
+ const visualReview=bulkNeedsExactReview(db,effectiveArea);
  const [reports,setReports]=useState<{state:'loading'|'ready'|'error'|'demo';rows:OpenReportCount[]}>({state:supabase?'loading':'demo',rows:[]});
  const [attempt,retry]=useState(0);
  useEffect(()=>{
@@ -118,6 +120,7 @@ function HealthContent({db,profile,go,openItem,stale}:Props) {
   <div className="health-panels">
    <HealthPanel id="missing-tools" title="Missing tools" description="Expected units not accounted for anywhere in inventory." empty="No missing tools in this selection." rows={health.missing} icon={<Wrench size={18}/>} render={({item,missing})=>itemRow(item,<span className="badge missing">{missing} missing</span>)}/>
    <HealthPanel id="low-stock" title="Low / out of stock" description="Total tracked quantity, including stock at other locations." empty="No low or out-of-stock items in this selection." rows={health.low} icon={<AlertTriangle size={18}/>} render={item=>itemRow(item,<>{item.totalQuantity??item.quantity} {item.unit} · min {item.minimum}</>)}/>
+   {db.bulkStockLevels&&<HealthPanel id="visual-stock" title="Low / empty visual checks" description="Estimated bin levels; review exact counts before ordering. Not part of numeric stock totals." empty="No low or empty visual checks in this selection." rows={visualReview} icon={<AlertTriangle size={18}/>} render={i=><li key={i.id+'-'+i.locationId}><div><button className="item-link" onClick={()=>go('location/'+i.locationId)}>{i.name}</button><small>{locationPath(db.locations,i.locationId)} · Recorded {i.quantity} {i.unit}</small></div><span className="badge low">{bulkStockLabels[i.stockLevel!]}</span></li>}/>}
    <HealthPanel id="drawer-audits" title="Unverified drawers" description="Drawers with tracked item counts that have never been verified or are over 90 days old, for the selected area. Empty drawers do not require a count." empty="No configured drawer counts need verification in this selection." rows={health.drawers} icon={<ClipboardCheck size={18}/>} render={({location,unchecked,tracked})=><li key={location.id}><div><button className="item-link" onClick={()=>go(`location/${location.id}`)}>{locationPath(db.locations,location.id)}</button><small>Open drawer audit</small></div><span>{unchecked} of {tracked} counts unchecked</span></li>}/>
    <section className="panel health-panel" aria-label="Open location reports">
     <header className="health-panel-heading"><div><Flag size={18}/><div><h2>Open location reports {reports.state==='ready'&&<span className="count">{reportSummary.total}</span>}</h2><p>Aggregated by the reported item’s team area, or the location’s area when no item is specified. Individual reports and review remain mentor-only.</p></div></div></header>

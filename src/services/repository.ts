@@ -1,3 +1,4 @@
+import {bulkCanEstimate,stockLevelOptions,bulkStockLabels,type StockLevel} from '../bulk-stock-model';
 import {preparePhoto} from './media';
 import {localAction,syncLocalBalances} from './logistics-local';
 import {locationItems,type InventoryAction,type ActionData,type Media} from './logistics-model';
@@ -10,7 +11,7 @@ const changed=(a:unknown,b:unknown)=>JSON.stringify(a)!==JSON.stringify(b);
 type LocalWithHistory=Database&{events?:InventoryEvent[]};
 export class LocalStorageInventoryRepository implements InventoryRepository {
  readonly mode='demo' as const;
- async load(){return local.load();}
+ async load(){const db=local.load();return {...db,bulkStockLevels:!!db.logistics};}
  async apply(before:Database,next:Database){
   const events=[...((before as LocalWithHistory).events??[])];
   for(const i of next.items){const old=before.items.find(x=>x.id===i.id);if(!old||changed(old,i))events.push(this.event(i,old?i.quantity!==old.quantity?'quantity_changed':'item_updated':'item_created',old?.quantity??null));}
@@ -32,8 +33,15 @@ export class LocalStorageInventoryRepository implements InventoryRepository {
   const events=[...((db as LocalWithHistory).events??[]),this.event(saved,change.verify?'item_verified':'quantity_changed',current.quantity)];
   local.save({...syncLocalBalances(db,{...db,items:db.items.map(i=>i.id===item.id?saved:i)}),events:events.slice(-500)} as LocalWithHistory);return {before:current.quantity,item:saved};
  }
+ async recordStockLevel(item:Item,level:StockLevel){
+  const db=local.load();db.bulkStockLevels=!!db.logistics;const stored=db.items.find(i=>i.id===item.id);if(!stored||!item.balanceLocationId)throw new Error('Item no longer exists.');const current=locationItems(db,item.balanceLocationId).find(i=>i.id===item.id);
+  if(!current||!bulkCanEstimate(db,current)||!stockLevelOptions.includes(level))throw new Error('Choose a physical bulk-stock location.');
+  if(current.updatedAt!==item.updatedAt||current.balanceUpdatedAt!==item.balanceUpdatedAt)throw new Error('Stock changed. Review the latest inventory.');
+  const b=db.logistics!.balances.find(b=>b.itemId===item.id&&b.locationId===item.balanceLocationId)!;const now=new Date().toISOString();b.stockLevel=level;b.stockObservedAt=now;b.updatedAt=now;
+  const events=[...((db as LocalWithHistory).events??[]),{...this.event(stored,'stock_level_observed',null),quantityAfter:null,notes:bulkStockLabels[level]+' · estimate only'}];local.save({...db,events:events.slice(-500)} as LocalWithHistory);
+ }
  async verifyDrawer(db:Database,id:string){
-  if(db.logistics){const current=local.load();const items=locationItems(current,id),expected=locationItems(db,id);if(items.length!==expected.length||items.some(i=>!expected.some(e=>e.id===i.id&&e.updatedAt===i.updatedAt)))throw new Error('Location contents changed');const now=new Date().toISOString();for(const item of items){const b=current.logistics!.balances.find(b=>b.itemId===item.id&&b.locationId===id);if(b){b.lastVerified=now;b.lastVerifiedBy='local-demo';}const i=current.items.find(i=>i.id===item.id)!;i.updatedAt=now;if(i.locationId===id)i.lastVerified=now;}local.save(current);return;}
+  if(db.logistics){const current=local.load();const items=locationItems(current,id),expected=locationItems(db,id);if(items.length!==expected.length||items.some(i=>!expected.some(e=>e.id===i.id&&e.updatedAt===i.updatedAt)))throw new Error('Location contents changed');const now=new Date().toISOString();for(const item of items){if(item.stockLevel&&bulkCanEstimate({...current,bulkStockLevels:true},item))continue;const b=current.logistics!.balances.find(b=>b.itemId===item.id&&b.locationId===id);if(b){b.lastVerified=now;b.lastVerifiedBy='local-demo';}const i=current.items.find(i=>i.id===item.id)!;i.updatedAt=now;if(i.locationId===id)i.lastVerified=now;}local.save(current);return;}
   const current=local.load();const expected=db.items.filter(i=>i.locationId===id);const actual=current.items.filter(i=>i.locationId===id);
   if(expected.length!==actual.length||actual.some(i=>!expected.some(x=>x.id===i.id&&x.updatedAt===i.updatedAt)))throw new Error('Drawer contents changed. Review the latest counts.');
   const next=markDrawer(current,id);const events=[...((current as LocalWithHistory).events??[]),...next.items.filter(i=>i.locationId===id).map(i=>this.event(i,'drawer_verified',i.quantity))];
@@ -57,10 +65,11 @@ export class SupabaseInventoryRepository implements InventoryRepository {
   while(true){const {data,error}=await this.client().from(table).select('*').order(table==='categories'?'name':'id').range(page*1000,page*1000+999);if(error)throw error;result.push(...(data as Row[]));if(data.length<1000)return result;page++;}
  }
  private features: boolean|undefined;
+ private bulkStockLevels=false;
  async load():Promise<Database>{
-  if(this.features===undefined){const {data,error}=await this.client().rpc('inventory_features');if(error&&error.code!=='PGRST202'&&error.code!=='42883')throw error;this.features=!error&&data>=4;}
+  if(this.features===undefined){const {data,error}=await this.client().rpc('inventory_features');if(error&&error.code!=='PGRST202'&&error.code!=='42883')throw error;this.features=!error&&data>=4;this.bulkStockLevels=!error&&data>=5;}
   const [items,areas,locations,categories]=await Promise.all(['inventory_items','areas','locations','categories'].map(t=>this.rows(t)));
-  const db:Database={version:1,items:items.map(itemFromRow),areas:areas.map(areaFromRow),locations:locations.map(locationFromRow),categories:[...new Set([...categories.map(r=>String(r.name)),...items.map(r=>String(r.category))])]};
+  const db:Database={version:1,bulkStockLevels:this.bulkStockLevels,items:items.map(itemFromRow),areas:areas.map(areaFromRow),locations:locations.map(locationFromRow),categories:[...new Set([...categories.map(r=>String(r.name)),...items.map(r=>String(r.category))])]};
   if(this.features){const [balances,trips,manifest,movements,media]=await Promise.all(['inventory_balances','trips','trip_manifest_items','inventory_movements','inventory_media'].map(t=>this.rows(t)));db.logistics={balances:balances.map(balanceFromRow),trips:trips.map(tripFromRow),manifest:manifest.map(manifestFromRow),movements:movements.map(movementFromRow),media:media.map(mediaFromRow)};const totals=new Map<string,number>();for(const b of db.logistics.balances)totals.set(b.itemId,(totals.get(b.itemId)||0)+b.quantity);db.items=db.items.map(i=>({...i,quantity:totals.get(i.id)||0}));}
   return db;
  }
@@ -83,6 +92,7 @@ export class SupabaseInventoryRepository implements InventoryRepository {
   const {data,error}=await this.client().rpc('change_inventory_quantity',{p_id:item.id,p_delta:change.delta??null,p_quantity:change.quantity??null,p_expected_updated_at:item.updatedAt,p_verify:change.verify??false});if(error)throw error;
   const result=data as {before:number;item:Row};return {before:Number(result.before),item:itemFromRow(result.item)};
  }
+ async recordStockLevel(item:Item,level:StockLevel){const {error}=await this.client().rpc('record_inventory_stock_level',{p_item:item.id,p_location:item.balanceLocationId,p_level:level,p_item_version:item.updatedAt,p_balance_version:item.balanceUpdatedAt});if(error)throw error;}
  async verifyDrawer(db:Database,id:string){if(db.logistics){const {error}=await this.client().rpc('verify_balance_location',{p_location:id,p_expected:locationItems(db,id).map(i=>({id:i.id,updated_at:i.updatedAt}))});if(error)throw error;return;}const {error}=await this.client().rpc('verify_inventory_drawer',{p_location_id:id,p_expected:db.items.filter(i=>i.locationId===id).map(i=>({id:i.id,updated_at:i.updatedAt}))});if(error)throw error;}
  subscribe(onChange:()=>void,onStatus:(message:string)=>void){
   let timer:ReturnType<typeof setTimeout>|undefined;const notify=()=>{clearTimeout(timer);timer=setTimeout(onChange,150);};
